@@ -400,26 +400,27 @@ func (c *ProductClient) UpdateProductApplication(itemCode string, request *Updat
 // ENTITIES
 
 type Product struct {
-	Id             int      `json:"id"`             // Application ID
-	Name           string   `json:"name"`           // Product name
-	Price          int      `json:"price"`          // Suggested retail price in cents
-	Weight         int      `json:"weight"`         // Product weight in grams
-	WeightVariance int      `json:"weightVariance"` // Acceptable weight variance in grams
-	ImgUrl         string   `json:"imgUrl"`         // URL to the main product image
-	ItemCode       string   `json:"itemCode"`       // Unique product code (only available after approval)
-	CollType       int      `json:"collType"`       // Collection type: 1 - single item, 2 - collection/multiple items
-	UpdateTime     string   `json:"updateTime"`     // Last update time in "YYYY-MM-DD HH:MM:SS" format
-	CreateTime     string   `json:"createTime"`     // Creation time in "YYYY-MM-DD HH:MM:SS" format
-	Status         int      `json:"status"`         // Product status: 1 - available, 2 - unavailable
-	QrCodes        string   `json:"qrCodes"`        // Product barcode (e.g., "6934024500113")
-	ItemCodes      []string `json:"itemCodes"`      // List of item codes included in this product if it's a collection
-	ActualImgs     []string `json:"actualImgs"`     // List of URLs to actual/real product images
-	WeightFile     string   `json:"weightFile"`     // Path or URL to a file containing detailed weight data
-	ApplyStatus    int      `json:"applyStatus"`    // Application status: 1 - under review, 2 - approved, 3 - rejected
-	ApplyTime      string   `json:"applyTime"`      // Application submission time in "YYYY-MM-DD HH:MM:SS" format
-	RejectType     string   `json:"rejectType"`     // Rejection type: "1" - name non-compliant, "2" - barcode non-compliant, "3" - display image unclear, "4" - other
-	RejectReason   string   `json:"rejectReason"`   // Rejection reason
-	WeightImgUrl   string   `json:"weightImgUrl"`   // URL to the weight image
+	Id                   int             `json:"id"`                             // Application ID
+	Name                 string          `json:"name"`                           // Product name
+	Price                int             `json:"price"`                          // Suggested retail price in cents
+	Weight               int             `json:"weight"`                         // Product weight in grams
+	WeightVariance       int             `json:"weightVariance"`                 // Acceptable weight variance in grams
+	ImgUrl               string          `json:"imgUrl"`                         // URL to the main product image
+	ItemCode             string          `json:"itemCode"`                       // Unique product code (only available after approval)
+	CollType             int             `json:"collType"`                       // Collection type: 1 - single item, 2 - collection/multiple items
+	UpdateTime           string          `json:"updateTime"`                     // Last update time in "YYYY-MM-DD HH:MM:SS" format
+	CreateTime           string          `json:"createTime"`                     // Creation time in "YYYY-MM-DD HH:MM:SS" format
+	Status               int             `json:"status"`                         // Product status: 1 - available, 2 - unavailable
+	QrCodes              string          `json:"qrCodes"`                        // Product barcode (e.g., "6934024500113")
+	ItemCodes            []string        `json:"itemCodes"`                      // List of item codes included in this product if it's a collection
+	ActualImgs           []string        `json:"actualImgs"`                     // List of URLs to actual/real product images
+	WeightFile           string          `json:"weightFile"`                     // Path or URL to a file containing detailed weight data
+	ApplyStatus          int             `json:"applyStatus"`                    // Application status: 1 - under review, 2 - approved, 3 - rejected
+	StoreConditionDetail *StoreCondition `json:"storeConditionDetail,omitempty"` // 0 frozen, 1 chilled
+	ApplyTime            string          `json:"applyTime"`                      // Application submission time in "YYYY-MM-DD HH:MM:SS" format
+	RejectType           string          `json:"rejectType"`                     // Rejection type: "1" - name non-compliant, "2" - barcode non-compliant, "3" - display image unclear, "4" - other
+	RejectReason         string          `json:"rejectReason"`                   // Rejection reason
+	WeightImgUrl         string          `json:"weightImgUrl"`                   // URL to the weight image
 }
 
 func (p *Product) String() string {
@@ -435,6 +436,8 @@ type UpdateProductApplication struct {
 	Price   int    `json:"price"`
 	Weight  int    `json:"weight"`
 	QrCodes string `json:"qrCodes"`
+	// StoreConditionDetail: StoreConditionFrozen or StoreConditionChilled; nil omits it.
+	StoreConditionDetail *StoreCondition `json:"storeConditionDetail,omitempty"`
 
 	ImgFiles     [][]byte `json:"-"` // product image files
 	ImgFileNames []string `json:"-"` // product image file names
@@ -453,11 +456,26 @@ func (u *UpdateProductApplication) String() string {
 	return string(bytes)
 }
 
+// StoreCondition is the product's storage condition (Ainfinit API doc 2.2.1.6).
+// Frozen is 0, so the request fields are pointers: nil is omitted, a set
+// Frozen is sent as 0.
+type StoreCondition int
+
+const (
+	StoreConditionFrozen  StoreCondition = 0
+	StoreConditionChilled StoreCondition = 1
+)
+
+// StoreConditionPtr returns a pointer to c, for the request structs.
+func StoreConditionPtr(c StoreCondition) *StoreCondition { return &c }
+
 type NewProductApplication struct {
 	Name    string  `json:"name"`
 	Price   float64 `json:"price"`
 	Weight  float64 `json:"weight"`
 	QrCodes string  `json:"qrCodes"`
+	// StoreConditionDetail: StoreConditionFrozen or StoreConditionChilled; nil omits it.
+	StoreConditionDetail *StoreCondition `json:"storeConditionDetail,omitempty"`
 
 	ImgFiles     [][]byte `json:"-"` // product image files
 	ImgFileNames []string `json:"-"` // product image file names
