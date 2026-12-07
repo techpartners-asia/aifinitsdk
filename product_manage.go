@@ -458,13 +458,37 @@ func (u *UpdateProductApplication) String() string {
 
 // StoreCondition is the product's storage condition (Ainfinit API doc 2.2.1.6).
 // Frozen is 0, so the request fields are pointers: nil is omitted, a set
-// Frozen is sent as 0.
+// Frozen is sent as [0].
 type StoreCondition int
 
 const (
 	StoreConditionFrozen  StoreCondition = 0
 	StoreConditionChilled StoreCondition = 1
 )
+
+// MarshalJSON encodes the selected condition as the array required by goodsApply.
+func (c StoreCondition) MarshalJSON() ([]byte, error) {
+	return json.Marshal([1]int{int(c)})
+}
+
+// UnmarshalJSON reads both the array form and older scalar product details.
+func (c *StoreCondition) UnmarshalJSON(data []byte) error {
+	var value int
+	if bytes.HasPrefix(bytes.TrimSpace(data), []byte("[")) {
+		var values []int
+		if err := json.Unmarshal(data, &values); err != nil {
+			return err
+		}
+		if len(values) != 1 {
+			return fmt.Errorf("expected one store condition, got %d", len(values))
+		}
+		value = values[0]
+	} else if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	*c = StoreCondition(value)
+	return nil
+}
 
 // StoreConditionPtr returns a pointer to c, for the request structs.
 func StoreConditionPtr(c StoreCondition) *StoreCondition { return &c }
