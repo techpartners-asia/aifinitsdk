@@ -431,6 +431,53 @@ func (p *Product) String() string {
 	return string(bytes)
 }
 
+// UnmarshalJSON decodes Product while treating an empty storeConditionDetail
+// array ("storeConditionDetail":[]) — which Ainfinit returns on rejected
+// applications — as nil rather than allocating a zero-valued StoreConditionFrozen.
+func (p *Product) UnmarshalJSON(data []byte) error {
+	type plain Product
+	aux := struct {
+		*plain
+		StoreConditionDetail json.RawMessage `json:"storeConditionDetail"`
+	}{plain: (*plain)(p)}
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if len(bytes.TrimSpace(aux.StoreConditionDetail)) > 0 {
+		sc, err := parseStoreConditionDetail(aux.StoreConditionDetail)
+		if err != nil {
+			return err
+		}
+		p.StoreConditionDetail = sc
+	}
+	return nil
+}
+
+func parseStoreConditionDetail(raw json.RawMessage) (*StoreCondition, error) {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return nil, nil
+	}
+	if bytes.HasPrefix(trimmed, []byte("[")) {
+		var values []int
+		if err := json.Unmarshal(trimmed, &values); err != nil {
+			return nil, err
+		}
+		if len(values) == 0 {
+			return nil, nil
+		}
+		if len(values) != 1 {
+			return nil, fmt.Errorf("expected one store condition, got %d", len(values))
+		}
+		return StoreConditionPtr(StoreCondition(values[0])), nil
+	}
+	var value int
+	if err := json.Unmarshal(trimmed, &value); err != nil {
+		return nil, err
+	}
+	return StoreConditionPtr(StoreCondition(value)), nil
+}
+
 type UpdateProductApplication struct {
 	Id      int    `json:"id"`
 	Price   int    `json:"price"`

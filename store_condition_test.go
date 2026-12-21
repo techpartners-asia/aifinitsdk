@@ -31,4 +31,15 @@ func TestNewProductApplicationStoreConditionDetail(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"id":1,"storeConditionDetail":[1]}`), &p); err != nil || p.StoreConditionDetail == nil || *p.StoreConditionDetail != StoreConditionChilled {
 		t.Fatalf("detail must read storeConditionDetail, got %+v err=%v", p.StoreConditionDetail, err)
 	}
+	var empty Product
+	if err := json.Unmarshal([]byte(`{"id":89032,"applyStatus":3,"rejectReason":"jc5j\nThe product already exists in the product library.","storeConditionDetail":[]}`), &empty); err != nil {
+		t.Fatalf("empty storeConditionDetail array must decode without error, got %v", err)
+	}
+	if empty.StoreConditionDetail != nil {
+		t.Fatalf("empty storeConditionDetail array must leave nil pointer (not frozen 0), got %v", *empty.StoreConditionDetail)
+	}
+	reused := Product{StoreConditionDetail: StoreConditionPtr(StoreConditionChilled)}
+	if err := json.Unmarshal([]byte(`{"id":89034,"storeConditionDetail":[]}`), &reused); err != nil || reused.StoreConditionDetail != nil {
+		t.Fatalf("empty storeConditionDetail array on reused Product must clear pointer, got %+v err=%v", reused.StoreConditionDetail, err)
+	}
 }
